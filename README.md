@@ -3,9 +3,8 @@
 Toko online perlengkapan gaming dengan pembayaran Midtrans dan asisten belanja berbasis AI.
 
 <img width="959" height="470" alt="image" src="https://github.com/user-attachments/assets/cdf11c9e-2f42-47d0-aade-553b92bd0f3e" />
-<img width="371" height="386" alt="image" src="https://github.com/user-attachments/assets/89444a4f-52d2-44c6-82c1-a1cecab7166d" />
+<img width="959" height="474" alt="image" src="https://github.com/user-attachments/assets/df657b36-198a-4be6-b24a-56369bed4665" />
 <img width="959" height="473" alt="image" src="https://github.com/user-attachments/assets/aca0c06a-6b47-4f2b-8922-a37192f7d5b9" />
-
 
 
 ## Fitur
