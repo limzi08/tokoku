@@ -1,58 +1,66 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TokoKu
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Toko online perlengkapan gaming dengan pembayaran Midtrans dan asisten belanja berbasis AI.
 
-## About Laravel
+<img width="959" height="470" alt="image" src="https://github.com/user-attachments/assets/cdf11c9e-2f42-47d0-aade-553b92bd0f3e" />
+<img width="371" height="386" alt="image" src="https://github.com/user-attachments/assets/89444a4f-52d2-44c6-82c1-a1cecab7166d" />
+<img width="959" height="473" alt="image" src="https://github.com/user-attachments/assets/aca0c06a-6b47-4f2b-8922-a37192f7d5b9" />
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Fitur
+- Katalog dengan pencarian, filter kategori, urutan harga, dan pagination
+- Keranjang, alamat pengiriman, checkout dengan pencegahan overselling
+- Pembayaran Midtrans Snap (sandbox) dengan webhook terverifikasi
+- Riwayat pesanan dan pelacakan status
+- Asisten belanja AI (tool use: cari produk, detail produk) dengan batas pemakaian
+- Panel admin: dashboard penjualan, CRUD produk, kelola pesanan dan nomor resi
 
-## Learning Laravel
+## Tech stack
+Laravel · MySQL · Vue 3 + Inertia · Tailwind CSS · Midtrans Snap · Gemini API · Queue + Scheduler
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Akun demo (khusus sandbox, bukan data asli)
+| Peran | Email | Password |
+|---|---|---|
+| Admin | admin@tokoku.test | [password demo] |
+| Pelanggan | user@tokoku.test | [password demo] |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Pembayaran memakai **sandbox Midtrans**: tidak ada uang sungguhan.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Keputusan desain
+- **Anti-overselling:** checkout dalam `DB::transaction` dengan `lockForUpdate()` pada baris produk.
+- **Snapshot harga:** `order_items` menyalin nama dan harga saat transaksi, jadi riwayat tidak berubah
+  meski produk diedit atau dihapus.
+- **Harga tidak dipercaya dari klien:** total selalu dihitung ulang dari database.
+- **Webhook aman dan idempotent:** verifikasi signature SHA-512 (`hash_equals`), cek nominal,
+  transisi status hanya dari `pending_payment`, notifikasi ganda tidak menggandakan efek.
+- **Order kedaluwarsa:** Scheduler membatalkan dan mengembalikan stok, memakai lock yang sama dengan webhook.
+- **Otorisasi:** Policy untuk pesanan, middleware role untuk area admin, kepemilikan dicek di setiap aksi.
+- **AI yang aman:** kunci API hanya di server, tool read-only, maksimal 4 putaran per pertanyaan,
+  throttle per menit dan per hari, log token, dan toko tetap berjalan bila API AI gagal.
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+## Menjalankan lokal
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone [repo] && cd tokoku
+composer install && npm install
+cp .env.example .env && php artisan key:generate
+# isi DB_*, MIDTRANS_*, GEMINI_API_KEY di .env
+php artisan migrate --seed
+php artisan db:seed --class=DemoProductSeeder
+php artisan storage:link
+npm run dev            # terminal 1
+php artisan serve      # terminal 2
+php artisan queue:work # terminal 3 (email)
 ```
+Tanpa tunnel, simulasikan webhook: `php artisan midtrans:simulate KODE_ORDER settlement`
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Tes
+```bash
+php artisan test
+```
+Mencakup checkout (termasuk rollback), webhook (signature, idempotensi, restock, nominal),
+otorisasi, alur status admin, dan asisten AI dengan `Http::fake`.
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Batasan dan rencana lanjutan
+- Ongkir masih tarif tetap; refund otomatis dan voucher belum ada.
+- Pembayaran memakai sandbox; untuk produksi perlu verifikasi bisnis Midtrans.
